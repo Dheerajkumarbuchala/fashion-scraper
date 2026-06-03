@@ -34,7 +34,8 @@ async def _random_delay():
 
 async def _collect_product_links(page, category_url: str) -> List[str]:
     """Navigate category page, scroll to bottom, collect all product card hrefs."""
-    await page.goto(category_url, wait_until="networkidle", timeout=60000)
+    await page.goto(category_url, wait_until="domcontentloaded", timeout=60000)
+    await asyncio.sleep(3)  # let JS render initial products
 
     # Scroll to trigger lazy-load
     prev_height = 0
@@ -54,10 +55,12 @@ async def _collect_product_links(page, category_url: str) -> List[str]:
         await btn.click()
         await asyncio.sleep(2)
 
-    links = await page.eval_on_selector_all(
+    all_links = await page.eval_on_selector_all(
         "a[data-testid='product-card-link'], a[href*='/products/']",
         "els => els.map(e => e.href)"
     )
+    # Only keep links that are actually on gap.com
+    links = [l for l in all_links if "gap.com" in l]
     return list(dict.fromkeys(links))  # deduplicate while preserving order
 
 
@@ -83,7 +86,10 @@ async def crawl_category(category_slug: str) -> List[ProductData]:
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(headless=True)
         context = await browser.new_context(
-            user_agent="Mozilla/5.0 (compatible; FashionScraper/1.0; +https://example.com/bot)"
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            viewport={"width": 1280, "height": 800},
+            locale="en-US",
+            extra_http_headers={"Accept-Language": "en-US,en;q=0.9"},
         )
         page = await context.new_page()
 

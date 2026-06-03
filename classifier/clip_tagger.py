@@ -2,8 +2,6 @@ import io
 from functools import lru_cache
 from typing import Tuple
 
-import clip
-import torch
 from PIL import Image
 
 LABELS = ["shirt", "pants", "shorts", "dress", "jacket", "skirt", "sweater", "jeans", "coat", "suit"]
@@ -12,9 +10,11 @@ CONFIDENCE_THRESHOLD = 0.25
 
 @lru_cache(maxsize=1)
 def _load_model() -> Tuple:
+    import clip
+    import torch
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model, preprocess = clip.load("ViT-B/32", device=device)
-    text_inputs = clip.tokenize(LABELS).to(device)
+    text_inputs = clip.tokenize(LABELS).to(device)  # type: ignore[name-defined]
     with torch.no_grad():
         text_features = model.encode_text(text_inputs)
         text_features = text_features / text_features.norm(dim=-1, keepdim=True)
@@ -23,6 +23,7 @@ def _load_model() -> Tuple:
 
 def classify_image(image_bytes: bytes) -> str:
     """Return category label for the given image bytes."""
+    import torch
     model, preprocess, text_features, device = _load_model()
 
     image = Image.open(io.BytesIO(image_bytes)).convert("RGB")

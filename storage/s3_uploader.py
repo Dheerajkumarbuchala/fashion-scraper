@@ -1,8 +1,6 @@
 import os
-import uuid
 from pathlib import Path
 
-import boto3
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -14,6 +12,7 @@ LOCAL_IMAGE_DIR = Path("./data/images")
 
 
 def _get_s3_client():
+    import boto3
     return boto3.client(
         "s3",
         aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
